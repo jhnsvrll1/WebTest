@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum EventMode {
+  ALL
+  CLUB
+}
+
+enum AttendanceType {
+  CLOCK_IN
+  CLOCK_OUT
+}
+
+enum AttendanceMode {
+  ONLINE
+  ONSITE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  role      Role     @default(STUDENT)
+  nimOrCode String   @unique // Kode Dosen atau NIM Mahasiswa
+  name      String?
+  email     String?  @unique
+  clubId    String?  // Bersifat opsional (tidak mandatory)
+  club      Club?    @relation(fields: [clubId], references: [id])
+  
+  attendances Attendance[]
+  testResults TestResult[]
+  feedbacks   Feedback[]
+}
+
+model Period {
+  id     String  @id @default(uuid())
+  name   String
+  clubs  Club[]
+  events Event[]
+}
+
+model Club {
+  id       String  @id @default(uuid())
+  name     String
+  periodId String
+  period   Period  @relation(fields: [periodId], references: [id])
+  users    User[]
+  events   Event[]
+}
+
+model Event {
+  id          String    @id @default(uuid())
+  name        String
+  mode        EventMode // ALL atau CLUB
+  speaker     String?   // Opsional
+  date        DateTime  @db.Date
+  startTime   DateTime
+  endTime     DateTime
+  periodId    String
+  period      Period    @relation(fields: [periodId], references: [id])
+  clubId      String?   // Opsional, diisi jika mode = CLUB
+  club        Club?     @relation(fields: [clubId], references: [id])
+  
+  documentation String? 
+  
+  questions   Question[]
+  attendances Attendance[]
+  testResults TestResult[]
+  feedbacks   Feedback[]
+}
+
+model Question {
+  id      String @id @default(uuid())
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id])
+  text    String
+  optA    String
+  optB    String
+  optC    String
+  optD    String
+  answer  String // "a", "b", "c", atau "d"
+}
+
+model Attendance {
+  id        String         @id @default(uuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event          @relation(fields: [eventId], references: [id])
+  type      AttendanceType // CLOCK_IN atau CLOCK_OUT
+  mode      AttendanceMode // ONLINE atau ONSITE
+  timestamp DateTime       @default(now())
+}
+
+model TestResult {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  type      String   // PRE_TEST atau POST_TEST
+  score     Float
+  timestamp DateTime @default(now())
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  rating    Int      // 1, 2, 3, 4, 5, 6
+  comments  String?
+}
